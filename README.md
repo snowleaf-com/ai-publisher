@@ -13,6 +13,7 @@
 - [要件定義](docs/requirements.md)
 - [アーキテクチャ](docs/architecture.md)
 - [ロードマップ](docs/roadmap.md)
+- [調査結果・実装計画・技術検証TODO](docs/implementation-plan.md)
 - [開発ルール](AGENTS.md)
 
-現状は設計段階。アプリ実装・動作検証は未着手。
+現状は設計・公式仕様の調査まで完了。次のTODOはPhase 0の技術検証。アプリ実装・実環境での動作検証は未着手。
