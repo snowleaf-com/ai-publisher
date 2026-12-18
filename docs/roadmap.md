@@ -1,6 +1,6 @@
 # ロードマップ
 
-現在地: 要件・設計の確認と公式仕様の調査まで完了。**次のTODOはPhase 0の技術検証（未着手）**。詳細は[調査結果とMVP実装計画](implementation-plan.md)を参照。実装にはまだ着手しない。
+現在地: **Phase 0の技術検証に一部着手**。実環境での確認は未完了。[検証記録](phase0-verification.md)と[調査結果・実装計画](implementation-plan.md)を参照。アプリ実装は未着手。
 
 ## Phase 0: 技術検証
 - microCMSの対象スキーマ、APIキー権限、画像登録、下書き・公開の仕様を確認。
