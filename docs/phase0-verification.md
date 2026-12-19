@@ -48,6 +48,8 @@ Worker・DNSの権限を追加し再認証後、`cf deploy` でテスト用Worke
 
 利用者が実際にログインし、検証画面 `Access verification page` とAPI `Access verification API` を表示できたことを確認した。別アカウントによる拒否は未確認。
 
+検証用Workerを更新し、`jose` でAccess JWTの署名・有効期限・発行者・Audienceを確認し、メールアドレスによる本人認可を行うようにした。Worker関数へのローカル直接呼び出しで、認証情報なしと不正形式JWTはいずれもHTTP 401となった。更新後も利用者がAPIを表示できた。署名不正・期限切れ・別AudienceのJWTは未確認。本番実装ではない。
+
 本番microCMSのスキーマ・プラン・権限、Cloudflare Access環境、対象iPhoneと写真は未確認。画像付き記事の公開サイトでの表示、実際の通信切断時の結果照合、認証迂回、画像変換とGPS除去、D1およびIndexedDBの実環境動作は未実施。Phase 0全体の完了条件は満たしていない。
 
 次はiPhoneでの写真処理とCloudflare Accessの保護を検証する。通信切断時の照合や公開サイトでの画像表示も確認する。秘密鍵をリポジトリや会話に記載しない。
