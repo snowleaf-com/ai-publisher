@@ -2,9 +2,10 @@ import { Hono } from 'hono';
 import { validateDraft } from '@publisher/core';
 import { verifyAccess } from './auth';
 import { createMicroCms, isMediaUrl, type CmsConfig } from './cms';
-import { createOpenAIProvider } from './ai';
+import { createWorkersAiProvider } from './workers-ai';
+import { generateArticleSuggestion } from './ai';
 
-type Env = { OPENAI_API_KEY?:string; OPENAI_MODEL?:string; ACCESS_ISSUER:string; ACCESS_AUDIENCE:string; ACCESS_EMAIL:string; MICROCMS_API_KEY:string; MICROCMS_SERVICE:string; CMS_ENDPOINT:string; CMS_TITLE_FIELD?:string; CMS_CONTENT_FIELD?:string; CMS_IMAGE_FIELD?:string; CMS_TAGS_FIELD?:string; CMS_TAGS_ENDPOINT?:string; CMS_TAG_LABEL_FIELD?:string; CMS_TAGS_REQUIRED?:string };
+type Env = { AI?:Ai; ACCESS_ISSUER:string; ACCESS_AUDIENCE:string; ACCESS_EMAIL:string; MICROCMS_API_KEY:string; MICROCMS_SERVICE:string; CMS_ENDPOINT:string; CMS_TITLE_FIELD?:string; CMS_CONTENT_FIELD?:string; CMS_IMAGE_FIELD?:string; CMS_TAGS_FIELD?:string; CMS_TAGS_ENDPOINT?:string; CMS_TAG_LABEL_FIELD?:string; CMS_TAGS_REQUIRED?:string };
 const app = new Hono<{Bindings:Env}>();
 function config(env: Env): CmsConfig | null {
   const names = [env.MICROCMS_SERVICE,env.CMS_ENDPOINT,env.CMS_TITLE_FIELD || 'title',env.CMS_CONTENT_FIELD || 'body',env.CMS_IMAGE_FIELD || 'eyecatch',env.CMS_TAGS_FIELD || 'tags',env.CMS_TAG_LABEL_FIELD || 'name'];
@@ -27,17 +28,18 @@ app.use('/api/*', async (c,next) => {
   await next();
 });
 app.post('/api/generate',async c => {
-  if (!c.env.OPENAI_API_KEY) return c.json({error:'AI機能の設定がまだありません。'},503);
+  if (!c.env.AI) return c.json({error:'AI機能の設定がまだありません。'},503);
   const bytes = await limitedBody(c.req.raw, 40000);
   if (!bytes) return c.json({error:'メモが長すぎます。'},413);
   let data: unknown;
   try { data=JSON.parse(new TextDecoder().decode(bytes)); } catch { return c.json({error:'メモを確認してください。'},400); }
   const note = data && typeof data === 'object' ? (data as {note?:unknown}).note : undefined;
   if (typeof note !== 'string' || !note.trim() || note.length > 8000) return c.json({error:'メモを入力してください（8000文字以内）。'},400);
-  const model = c.env.OPENAI_MODEL || 'gpt-6.1-terra';
-  if (!/^[a-zA-Z0-9._-]{1,100}$/.test(model)) return c.json({error:'AI機能の設定を確認してください。'},503);
-  try { return c.json(await createOpenAIProvider(c.env.OPENAI_API_KEY,model).generate(note.trim())); }
-  catch { return c.json({error:'記事案を生成できませんでした。少し待ってからお試しください。'},502); }
+  try { return c.json(await generateArticleSuggestion(createWorkersAiProvider(c.env.AI),note.trim())); }
+  catch (error) {
+    const code = error instanceof Error && ['provider_unavailable','ai_shape','ai_length','ai_filter','ai_no_finish','ai_other_finish','ai_content','ai_json'].includes(error.message) ? error.message : 'ai_fields';
+    return c.json({error:`記事案を生成できませんでした。（${code}）`},502);
+  }
 });
 app.get('/api/tags',async c => { const cfg=config(c.env); if(!cfg) return c.json({error:'投稿先の設定が必要です。'},503); try { return c.json({tags:await createMicroCms(cfg).tags(),required:c.env.CMS_TAGS_REQUIRED==='true'}); } catch {return c.json({error:'タグを取得できません。'},502);} });
 app.post('/api/images',async c => {

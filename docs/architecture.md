@@ -1,7 +1,7 @@
 # アーキテクチャ
 
 ## 初期構成
-React/Vite/TypeScript + Tailwind CSS/shadcn/uiによるPWA → Hono/Cloudflare Workers → OpenAI API・microCMS API。Cloudflare AccessでWebとAPIを保護。OpenAIとmicroCMSのキーはWorkers Secretsに保持する。D1/R2は下書き永続化や一時画像保存が必要と判明した場合に導入する。
+React/Vite/TypeScript + Tailwind CSS/shadcn/uiによるPWA → Hono/Cloudflare Workers → Workers AI・microCMS API。Cloudflare AccessでWebとAPIを保護。microCMSのキーはWorkers Secretsに保持する。D1/R2は下書き永続化や一時画像保存が必要と判明した場合に導入する。
 
 Cloudflareの操作・開発・デプロイはCloudflare CLI（`cf`）を優先する。Workersプロジェクトの設定は `cloudflare.config.ts` を採用する方針。配信先は `snow-leaf.com` のサブドメインを予定し、具体的なホスト名とAccessの構成は検証時に決定する。参照: [Cloudflare CLI公式](https://developers.cloudflare.com/cf/)。
 
@@ -10,7 +10,7 @@ Cloudflareの操作・開発・デプロイはCloudflare CLI（`cf`）を優先�
 - apps/api: HTTPルーティング、認証、AI・CMS呼び出し
 - packages/core: 共通型・契約
 - packages/cms: microCMSアダプタ
-- packages/ai: OpenAIアダプタ
+- packages/ai: AIアダプタ
 - packages/auth: 認証境界
 - packages/credentials: 資格情報取得境界（秘密情報の実体は配置しない）
 - packages/image: 画像処理
@@ -19,9 +19,11 @@ Cloudflareの操作・開発・デプロイはCloudflare CLI（`cf`）を優先�
 pnpm workspaceを採用予定。実際に必要になるまでパッケージを細分化しすぎない。
 
 ## 設計方針
-classは必須とせず、関数とファクトリ関数を利用する。例: createMicroCMSProvider(config)、createOpenAIProvider(config)。CMSProviderの契約には createDraft、uploadMedia など実際に必要な操作を定義する。CMS固有のスキーマや公開操作はアダプタ内部に閉じ込め、機能差を無理に共通化しない。共通型と実行環境固有コードを分離し、サーバー専用コードをWebへ混入させない。
+classは必須とせず、関数とファクトリ関数を利用する。例: createMicroCMSProvider(config)、createWorkersAiProvider(ai)。CMSProviderの契約には createDraft、uploadMedia など実際に必要な操作を定義する。CMS固有のスキーマや公開操作はアダプタ内部に閉じ込め、機能差を無理に共通化しない。共通型と実行環境固有コードを分離し、サーバー専用コードをWebへ混入させない。
 
-記事案のOpenAI連携はAPI側の独立した関数ベースのアダプタで扱う。Responses APIのStructured Outputsを利用し、メモだけを送信する。構造・長さ・拒否・不完全な応答を検証し、生成案は利用者が明示的に編集欄へ反映する。概要は現在のCMSスキーマに対応する保存先がないため参考表示のみとする。モデルは試験用の `gpt-6.1-terra` とし、品質と費用の実測後に見直す。
+記事案生成はAPI側の関数ベースのアダプタでWorkers AIを呼び出し、メモだけを送信する。JSON形式の構造・長さ・拒否・不完全な応答を検証し、生成案は利用者が明示的に編集欄へ反映する。概要は現在のCMSスキーマに対応する保存先がないため参考表示のみとする。モデルは試験用の `@cf/google/gemma-4-26b-a4b-it` とし、日本語品質と使用量を実測後に見直す。
+
+AIプロバイダーは `ArticleSuggestionProvider` の関数契約で分離し、共通処理で出力を検証する。別プロバイダーへの切り替え時はアダプタとAPI側の組み立てを変更する。現時点では実行時の切り替え設定や別プロバイダーは用意しない。接続先ごとの資格情報、利用料金、データの取り扱いと画面の説明も切り替え時に確認する。
 
 ## セキュリティ
 - 初期は単一ユーザー。Accessのポリシー、JWT検証、代替URLからの迂回防止を確認する。

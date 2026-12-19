@@ -8,7 +8,7 @@ AGENTS.md、README.md、docs/requirements.md、docs/architecture.md、docs/roadm
 
 要件・設計方針・技術構成に現時点で大きな問題は見当たらない。個人利用を優先し、関数ベースで外部依存を分離する方針を維持する。
 
-**現在は手動下書き版を実装・ローカル検証中。** Phase 0の未完了事項は一旦保留し、本番接続・公開前に検証する。調査済みと動作確認済みを区別する。
+**現在はWorkers AIによる記事案生成を含むアプリをテスト環境に配備し、利用者が生成からテスト用CMSでの下書き確認まで実施した。** Workersの利用プランと使用量は未確認。Phase 0の未完了事項は一旦保留し、本番接続・公開前に検証する。調査済みと動作確認済みを区別する。
 
 ## 要件の理解
 
@@ -20,11 +20,11 @@ AGENTS.md、README.md、docs/requirements.md、docs/architecture.md、docs/roadm
 
 ## 技術構成の評価と推奨案
 
-React / Vite / TypeScript、Tailwind CSS / shadcn/ui、Hono / Cloudflare Workers、Cloudflare Access、OpenAI API、microCMS、pnpm workspaceは個人用MVPに適切。SSRは初期には不要。
+React / Vite / TypeScript、Tailwind CSS / shadcn/ui、Hono / Cloudflare Workers、Cloudflare Access、Workers AI、microCMS、pnpm workspaceを個人用MVPの構成候補とする。SSRは初期には不要。
 
 - コードはapps/webとapps/apiに分離し、Reactの静的ファイルと/api/*を同一オリジンのWorkersで配信する案を推奨。CORSと認証設定を簡潔にできる。
 - 初期の共有パッケージはpackages/core程度にとどめる。CMS・AI・認証・資格情報取得はAPI内の独立モジュールから始め、共有が必要になってからパッケージ化する。
-- createMicroCMSProvider(config)、createOpenAIProvider(config)、createArticleService(dependencies)のようなファクトリ関数、小さなインターフェース、依存性注入を使う。未使用のアダプタは作らない。
+- createMicroCMSProvider(config)、createWorkersAiProvider(ai)、createArticleService(dependencies)のようなファクトリ関数、小さなインターフェース、依存性注入を使う。未使用のアダプタは作らない。
 - 秘密情報はWorkers Secretsで管理し、サーバー専用モジュールをWebへ混入させない。
 - D1は記事全文の保存とは別に、投稿処理の状態と重複防止の記録へ小規模に導入する案を推奨する。採用はPhase 0で確定する。
 - R2は一時画像のサーバー保存が必要になった場合に検討する。
@@ -64,12 +64,11 @@ React / Vite / TypeScript、Tailwind CSS / shadcn/ui、Hono / Cloudflare Workers
 
 ### AI
 
-- 記事生成はResponses APIとStructured Outputsを利用する案を推奨。タイトル・本文・概要を構造化し、サーバーで再検証する。拒否応答や不完全な応答も扱う。
-- 構造の保証と事実の正しさは別。事実の補完を抑制し、人の確認後にのみ公開する。
-- store:falseを基本とするが、監視ログ等も含め一切保存されないという意味ではない。写真・個人情報の送信を最小限にする。
-- 単発の画像生成にはImage APIが適する。モデルは日本語品質、費用、待ち時間を比較して選ぶ。
+- 個人利用と費用を優先し、記事生成はWorkers AIの無料枠で試す。暫定モデル `@cf/google/gemma-4-26b-a4b-it` にメモだけを送り、JSON形式でタイトル・本文・概要を取得して検証する。利用者はテスト環境で日本語の記事案が生成でき、品質も良好と報告した。幅広い入力での品質と使用量は未検証。
+- 無料枠は1日10,000 Neurons。Workers Freeでは超過時に停止し、Workers Paidでは超過分が課金される。一部モデルは有料の支払い設定が必要。利用中プラン・使用量は別途確認する。
+- 生成結果は未信頼データとして長さ・構造を検証し、利用者が確認してから編集欄に反映する。写真は送らない。画像生成方式は別途検討する。
 
-出典: [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs)、[データ管理](https://developers.openai.com/api/docs/guides/your-data)、[画像生成](https://developers.openai.com/api/docs/guides/image-generation)
+出典: [Workers AI料金](https://developers.cloudflare.com/workers-ai/platform/pricing/)、[モデル情報](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/)、[データ使用](https://developers.cloudflare.com/workers-ai/platform/data-usage/)
 
 ### 開発ツール
 

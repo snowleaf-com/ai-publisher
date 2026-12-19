@@ -80,7 +80,7 @@ microCMSの「APIキー」で、サービスごと・用途ごとに専用キー
 | `CMS_TAG_LABEL_FIELD` | タグ表示名のフィールドID | 未使用 | 要確認。省略時 `name` |
 | `CMS_TAGS_REQUIRED` | タグの必須検証 | `false` | `true` |
 
-Access保護に `ACCESS_ISSUER`、`ACCESS_AUDIENCE`、`ACCESS_EMAIL` も必要。AI生成には別途 `OPENAI_API_KEY` が必要で、microCMSキーとは別のもの。実値は管理者が安全に登録し、設定ファイルやREADMEには書かない。
+Access保護に `ACCESS_ISSUER`、`ACCESS_AUDIENCE`、`ACCESS_EMAIL` も必要。AI生成はWorkers AIバインディングを使い、OpenAIのAPIキーは使用しない。実値は管理者が安全に登録し、設定ファイルやREADMEには書かない。
 
 `CMS_TAGS_REQUIRED=true` でタグAPIの設定がなければAPIは設定エラーを返す。現状のタグ一覧は先頭100件のみ取得するため、100件を超える場合のページングは未実装。`MICROCMS_SERVICE` や各フィールドIDはアプリ内で許可文字を検証する。
 

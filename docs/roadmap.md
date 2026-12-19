@@ -1,6 +1,6 @@
 # ロードマップ
 
-現在地: **Phase 1の手動下書き版を実装・ローカル検証中**。Phase 0の残りは一旦保留とし、公開前に確認する。[検証記録](phase0-verification.md)と[調査結果・実装計画](implementation-plan.md)を参照。
+現在地: **Phase 1のAI生成からテスト用microCMSへの下書き保存まで、利用者がテスト環境で確認済み**。Phase 0の残りは一旦保留とし、本番接続・公開前に確認する。[検証記録](phase0-verification.md)と[調査結果・実装計画](implementation-plan.md)を参照。
 
 ## Phase 0: 技術検証
 - microCMSの対象スキーマ、APIキー権限、画像登録、下書き・公開の仕様を確認。
@@ -11,7 +11,7 @@
 
 ## Phase 1: 投稿の縦切り実装
 - pnpm workspace、React/Vite、Hono/Workersの土台。
-- スマホ投稿画面、写真選択、メモ入力、OpenAIで記事生成。
+- スマホ投稿画面、写真選択、メモ入力、Workers AIで記事生成。
 - 編集・プレビュー、microCMS下書き投稿、明示的な公開操作。
 - 型チェック、lint、主要処理のテスト。
 

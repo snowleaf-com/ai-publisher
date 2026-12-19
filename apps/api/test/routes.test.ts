@@ -28,25 +28,24 @@ describe('API routes',()=>{
     const fetcher=vi.fn();vi.stubGlobal('fetch',fetcher);
     expect((await request('PUT','x'.repeat(150001))).status).toBe(413);expect(fetcher).not.toHaveBeenCalled();
   });
-  it('requires an OpenAI key and validates notes without calling the provider',async()=>{
-    const fetcher=vi.fn(); vi.stubGlobal('fetch',fetcher);
+  it('requires an AI binding and validates notes before inference',async()=>{
+    const runner=vi.fn();
     const missing=await app.request('http://localhost/api/generate',{method:'POST',headers,body:JSON.stringify({note:'test'})},env);
     expect(missing.status).toBe(503);
-    const invalid=await app.request('http://localhost/api/generate',{method:'POST',headers,body:JSON.stringify({note:' '})},{...env,OPENAI_API_KEY:'test-secret'});
-    expect(invalid.status).toBe(400); expect(fetcher).not.toHaveBeenCalled();
-  });
-  it('keeps upstream error details and secrets out of AI responses',async()=>{
-    vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response('test-secret private text',{status:429})));
-    const res=await app.request('http://localhost/api/generate',{method:'POST',headers,body:JSON.stringify({note:'メモ'})},{...env,OPENAI_API_KEY:'test-secret'});
-    expect(res.status).toBe(502); const text=await res.text();expect(text).not.toContain('test-secret');expect(text).not.toContain('private text');
+    const invalid=await app.request('http://localhost/api/generate',{method:'POST',headers,body:JSON.stringify({note:' '})},{...env,AI:{run:runner}});
+    expect(invalid.status).toBe(400); expect(runner).not.toHaveBeenCalled();
   });
   it('returns a validated suggestion without publishing or saving it',async()=>{
-    const text=JSON.stringify({title:'題名',body:'本文',summary:'概要'});
-    const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({status:'completed',output:[{content:[{type:'output_text',text}]}]}),{status:200}));
-    vi.stubGlobal('fetch',fetcher);
-    const res=await app.request('http://localhost/api/generate',{method:'POST',headers,body:JSON.stringify({note:'メモ'})},{...env,OPENAI_API_KEY:'test-secret'});
+    const content=JSON.stringify({title:'題名',body:'本文',summary:'概要'});
+    const runner=vi.fn().mockResolvedValue({choices:[{finish_reason:'stop',message:{content,refusal:null}}]});
+    const res=await app.request('http://localhost/api/generate',{method:'POST',headers,body:JSON.stringify({note:'メモ'})},{...env,AI:{run:runner}});
     expect(res.status).toBe(200);expect(await res.json()).toEqual({title:'題名',body:'本文',summary:'概要'});
-    expect(fetcher).toHaveBeenCalledTimes(1);expect(fetcher.mock.calls[0][0]).toBe('https://api.openai.com/v1/responses');
+    expect(runner).toHaveBeenCalledTimes(1);
+  });
+  it('hides provider errors and does not echo notes',async()=>{
+    const runner=vi.fn().mockRejectedValue(new Error('private detail'));
+    const res=await app.request('http://localhost/api/generate',{method:'POST',headers,body:JSON.stringify({note:'private note'})},{...env,AI:{run:runner}});
+    expect(res.status).toBe(502);const text=await res.text();expect(text).not.toContain('private detail');expect(text).not.toContain('private note');
   });
   it('rejects non-JPEG bytes before upload',async()=>{
     const fetcher=vi.fn();vi.stubGlobal('fetch',fetcher);
