@@ -1,13 +1,13 @@
 # ロードマップ
 
-現在地: **Phase 0の技術検証に一部着手**。実環境での確認は未完了。[検証記録](phase0-verification.md)と[調査結果・実装計画](implementation-plan.md)を参照。アプリ実装は未着手。
+現在地: **Phase 1の手動下書き版を実装・ローカル検証中**。Phase 0の残りは一旦保留とし、公開前に確認する。[検証記録](phase0-verification.md)と[調査結果・実装計画](implementation-plan.md)を参照。
 
 ## Phase 0: 技術検証
 - microCMSの対象スキーマ、APIキー権限、画像登録、下書き・公開の仕様を確認。
 - iPhone写真（HEIC含む）の選択・変換・圧縮を実機検証。
 - AccessでWorkersのWeb/APIを保護し、迂回できないことを確認。
 - 通信結果が不明な場合の投稿結果照合、二重投稿防止、画像登録の部分成功からの復旧方法を決定。
-- 検証結果を要件・設計文書へ反映してからPhase 1へ進む。
+- 未完了の検証はPhase 1と並行し、本番接続・公開前に完了する。
 
 ## Phase 1: 投稿の縦切り実装
 - pnpm workspace、React/Vite、Hono/Workersの土台。

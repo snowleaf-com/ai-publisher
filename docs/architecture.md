@@ -21,6 +21,8 @@ pnpm workspaceを採用予定。実際に必要になるまでパッケージを
 ## 設計方針
 classは必須とせず、関数とファクトリ関数を利用する。例: createMicroCMSProvider(config)、createOpenAIProvider(config)。CMSProviderの契約には createDraft、uploadMedia など実際に必要な操作を定義する。CMS固有のスキーマや公開操作はアダプタ内部に閉じ込め、機能差を無理に共通化しない。共通型と実行環境固有コードを分離し、サーバー専用コードをWebへ混入させない。
 
+記事案のOpenAI連携はAPI側の独立した関数ベースのアダプタで扱う。Responses APIのStructured Outputsを利用し、メモだけを送信する。構造・長さ・拒否・不完全な応答を検証し、生成案は利用者が明示的に編集欄へ反映する。概要は現在のCMSスキーマに対応する保存先がないため参考表示のみとする。モデルは試験用の `gpt-6.1-terra` とし、品質と費用の実測後に見直す。
+
 ## セキュリティ
 - 初期は単一ユーザー。Accessのポリシー、JWT検証、代替URLからの迂回防止を確認する。
 - microCMSキーは対象APIへの最小権限。削除・更新など不要な権限は付与しない。メディア権限も別途確認する。

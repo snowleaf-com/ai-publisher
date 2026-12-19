@@ -1,0 +1,1 @@
+{"name":"@publisher/api","private":true,"type":"module","dependencies":{"@publisher/core":"workspace:*","hono":"^4.0.0","jose":"^6.0.0"}}
