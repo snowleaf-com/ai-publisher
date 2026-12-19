@@ -32,6 +32,22 @@
 
 同じID・内容で下書きPUTを再実行するとHTTP 400で既存コンテンツとの応答があり、再照会でタイトルが維持されていることを確認した。テストした条件に限る結果であり、実際の通信切断、並列リクエスト、反映遅延、別スキーマは未検証。画像と下書きはテストサービスに残存。検証用キーの一時ファイルは削除した。
 
+### iPhone写真の暫定検証
+
+一時的なローカル画面で写真を端末内のCanvasでJPEGに変換し、ユーザーがiPhoneで元画像と変換後画像の表示および向きが同じであることを確認した。入力形式は `image/jpeg`。端末・OSバージョン、サイズ削減率、Exif・GPS除去、HEICや複数画像は未確認。1枚の確認結果であり、全ての写真での動作を保証しない。
+
+### Cloudflare CLI
+
+Cloudflare CLI `cf` v1.2.0を一時ディレクトリにインストールし、バージョン表示とOAuthログインを確認した。利用者は `snow-leaf.com` をCloudflareで管理しており、そのサブドメインを利用予定。DNSの読み取りでは候補 `publisher.snow-leaf.com` の既存レコードはなかった。Accessアプリ一覧はAccess未有効との応答で、Accessの有効化とWorkersへの配信は未検証。OAuthはトークン作成に関する2権限を外したが、その他478スコープが許可されたため、検証に必要な範囲への絞り込みを検討する。`cf` はプロジェクトの開発・デプロイにも利用できるが、内部でViteプラグインやWrangler等を呼び出す構成がある。[公式CLI](https://developers.cloudflare.com/cf/)、[プロジェクト実行方式](https://developers.cloudflare.com/cf/projects/)
+
+ユーザーによるZero Trust Freeの初期設定後、Accessアプリ一覧の読み取りに成功し、既存アプリ0件を確認した。保護対象やポリシーは未作成で、認証の実動作とWorkersへの配信は未検証。
+
+その後OAuthを7スコープに絞って再認証し、`publisher.snow-leaf.com` のAccessアプリとCloudflareログインの本人メールのみを許可するポリシーを作成し、ホストと関連付けを読み取り確認した。テスト用Workerは一時ディレクトリでビルド成功し、`workersDev` と `previewUrls` を無効に設定した。`cf deploy` はHTTP 403で失敗し、配備完了は確認されていない。追加の適切なWorker・DNS権限の特定および認証・迂回防止の実動作確認が必要。Access設定はCloudflare上に残っている。
+
+Worker・DNSの権限を追加し再認証後、`cf deploy` でテスト用Workerをカスタムドメインに配備できた。未認証の `/` と `/api/check` はいずれもHTTP 302でAccessログインへ誘導、偽のJWTとCookieによるAPIアクセスはHTTP 403、workers.devへの未認証アクセスもHTTP 403。Worker設定の読み取りで `workers.dev` とプレビューはともに無効だった。本人以外の拒否、全ての代替経路、アプリ内でのJWT検証は未確認。この一時Workerには秘密情報はなく、JWTを自身で検証しないため、本番実装として使わない。検証用Worker、カスタムドメインおよびAccessアプリはCloudflare上に残っている。
+
+利用者が実際にログインし、検証画面 `Access verification page` とAPI `Access verification API` を表示できたことを確認した。別アカウントによる拒否は未確認。
+
 本番microCMSのスキーマ・プラン・権限、Cloudflare Access環境、対象iPhoneと写真は未確認。画像付き記事の公開サイトでの表示、実際の通信切断時の結果照合、認証迂回、画像変換とGPS除去、D1およびIndexedDBの実環境動作は未実施。Phase 0全体の完了条件は満たしていない。
 
 次はiPhoneでの写真処理とCloudflare Accessの保護を検証する。通信切断時の照合や公開サイトでの画像表示も確認する。秘密鍵をリポジトリや会話に記載しない。

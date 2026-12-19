@@ -3,6 +3,8 @@
 ## 初期構成
 React/Vite/TypeScript + Tailwind CSS/shadcn/uiによるPWA → Hono/Cloudflare Workers → OpenAI API・microCMS API。Cloudflare AccessでWebとAPIを保護。OpenAIとmicroCMSのキーはWorkers Secretsに保持する。D1/R2は下書き永続化や一時画像保存が必要と判明した場合に導入する。
 
+Cloudflareの操作・開発・デプロイはCloudflare CLI（`cf`）を優先する。Workersプロジェクトの設定は `cloudflare.config.ts` を採用する方針。配信先は `snow-leaf.com` のサブドメインを予定し、具体的なホスト名とAccessの構成は検証時に決定する。参照: [Cloudflare CLI公式](https://developers.cloudflare.com/cf/)。
+
 ## ディレクトリ案
 - apps/web: UI、編集、プレビュー、PWA
 - apps/api: HTTPルーティング、認証、AI・CMS呼び出し
