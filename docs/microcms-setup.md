@@ -98,6 +98,8 @@ Access保護に `ACCESS_ISSUER`、`ACCESS_AUDIENCE`、`ACCESS_EMAIL` も必要�
 
 結果不明時はIDで取得を試みる。取得できても記事の内容や公開状態の一致は確認せず、利用者がCMSで確認する。404・権限不足・通信障害・反映遅延は区別せず不明扱いとし、自動で再送しない。画像の登録中断は結果不明となるため、CMSのメディアで手動確認する。保存結果確認には対象APIのGETと下書きコンテンツの全取得権限が必要。テスト環境では保存成功後の応答を一時的に15秒遅延させ、利用者が再読み込み後にIDを確認できたと報告した。遅延は検証後に解除済み。実際のネットワーク切断・複数タブ・画像部分成功の検証は未実施。
 
+画像についてもテスト環境でアップロード成功後の応答を一時的に15秒遅らせ、利用者が保存中に再読み込みしたところ、画像登録状況をCMSのメディアで確認する案内が表示された。遅延は検証後に解除済み。実際にメディアに画像が登録されたかは未確認。複数画像の部分成功や実ネットワーク切断は未検証。利用者の意向により複数タブの実機確認は一旦保留する。
+
 参照: [microCMSのコンテンツ状態](https://document.microcms.io/manual/content-status)、[ID指定の新規作成](https://document.microcms.io/content-api/put-content)、[IndexedDBトランザクション](https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction)、[Web Locks](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API)。
 
 ## 本番接続前の確認
