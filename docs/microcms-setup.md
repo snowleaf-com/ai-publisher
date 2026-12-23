@@ -11,7 +11,7 @@
 | microCMSサービス | `0n9fomo3j3` | `snowleaf` |
 | 記事API | `test-articles` | `blogs` |
 | タグAPI | 現在は使用しない | `tags` |
-| アプリ | `publisher-test.snow-leaf.com`、本人のみ | 未配備。`publisher.snow-leaf.com` は現在Access検証用の仮Worker |
+| アプリ | `publisher-test.snow-leaf.com`、本人のみ | `ai-publisher-live` は公開先のない準備状態。`publisher.snow-leaf.com` はAccess検証用の仮Worker |
 | APIキー | テスト用サービス専用 | 利用者が本番用を作成済み。Workerには未登録・権限の実動作未検証 |
 | 現在の用途 | テスト画像・記事の下書き保存 | 既存サイトの運用。アプリからの接続・書き込みはまだしない |
 
@@ -65,7 +65,7 @@ microCMSの「APIキー」で、サービスごと・用途ごとに専用キー
 
 ## Workers側の設定
 
-環境の設定は [cloudflare.config.ts](../apps/web/cloudflare.config.ts)。通常のビルドはテスト用、明示的な `live` モードは本番向け `ai-publisher-live` / `publisher.snow-leaf.com` とする。本番設定はビルドのみ確認し、Worker・シークレットは未作成。`publisher.snow-leaf.com` は既存のAccess検証用Workerに割り当てられているため、切り替え前にルートとAccess保護を確認する。`bindings.secret()` の実値はWorkers Secretsに、環境ごとに登録する。テストと本番で同じキーを共有しない。`--prebuilt` は直前のビルド成果物を使うので、配備前に対象モードを必ず確認する。
+環境の設定は [cloudflare.config.ts](../apps/web/cloudflare.config.ts)。通常のビルドはテスト用、`live-setup` は非公開の本番準備用、`live` は本番向け `ai-publisher-live` / `publisher.snow-leaf.com` とする。`live-setup` で本番準備Workerを作成し、ドメインなし・workers.dev無効・プレビュー無効を確認した。シークレットは未登録。`publisher.snow-leaf.com` は既存のAccess検証用Workerに割り当てられているため、切り替え前にルートとAccess保護を確認する。`bindings.secret()` の実値はWorkers Secretsに、環境ごとに登録する。テストと本番で同じキーを共有しない。`--prebuilt` は直前のビルド成果物を使うので、配備前に対象モードを必ず確認する。
 
 | 設定名 | 用途 | テスト用 | 本番で必要な値・状態 |
 | --- | --- | --- | --- |
