@@ -12,8 +12,8 @@
 | 記事API | `test-articles` | `blogs` |
 | タグAPI | 現在は使用しない | `tags` |
 | アプリ | `publisher-test.snow-leaf.com`、本人のみ | `ai-publisher-live` を `publisher.snow-leaf.com` に配備済み。利用者が本番タグ表示を確認 |
-| APIキー | テスト用サービス専用 | 利用者が本番用を作成しWorkerにシークレットとして登録。タグ取得以外の権限は未検証 |
-| 現在の用途 | テスト画像・記事の下書き保存 | 既存サイトの運用。利用者がアプリからのタグ表示を確認。書き込みはまだしない |
+| APIキー | テスト用サービス専用 | 利用者が本番用を作成しWorkerにシークレットとして登録。タグ取得と下書き保存の成功応答を確認 |
+| 現在の用途 | テスト画像・記事の下書き保存 | 既存サイトの運用。利用者がアプリからのタグ表示と画像なしテスト下書きの保存成功を確認 |
 
 テスト用Workerの投稿先は設定上 `test-articles`。同Workerでは本番キーを使わない。サービスごとにAPIキーを分け、取り違えを避ける。テスト用には検証で作った画像・下書き・公開済みテスト記事が残っている。
 
@@ -41,7 +41,7 @@
 | アイキャッチ | `eyecatch` | 画像 | いいえ |
 | タグ | `tags` | 複数コンテンツ参照 | はい |
 
-`tags` は `tags` APIのコンテンツを参照する。アプリはタグの**コンテンツIDの配列**を送る。利用者によると、`blogs` と `tags` はいずれも一覧画面と追加ボタンを持つリスト形式で、タグ名のフィールドIDは `name`。本番アプリ画面でタグの表示を利用者が確認した。タグ数、必須設定の詳細や本番書き込みは未検証。
+`tags` は `tags` APIのコンテンツを参照する。アプリはタグの**コンテンツIDの配列**を送る。利用者によると、`blogs` と `tags` はいずれも一覧画面と追加ボタンを持つリスト形式で、タグ名のフィールドIDは `name`。本番アプリ画面でタグの表示と画像なし・タグ付き下書き保存の成功応答を利用者が確認した。管理画面での下書きの内容・状態、タグ数、画像付き保存は未検証。
 
 本文はアプリのプレーンテキストをHTMLエスケープし、段落に変換してリッチエディタへ渡す。現行の写真は先頭をアイキャッチに使い、全写真を本文末尾にも挿入する。本文内の任意位置への配置は未実装。概要フィールドは確認できていないため、AIの概要案は参考表示のみでCMSに保存しない。
 
@@ -65,12 +65,12 @@ microCMSの「APIキー」で、サービスごと・用途ごとに専用キー
 
 ## Workers側の設定
 
-環境の設定は [cloudflare.config.ts](../apps/web/cloudflare.config.ts)。通常のビルドはテスト用、`live-setup` は非公開の本番準備用、`live` は本番向け `ai-publisher-live` / `publisher.snow-leaf.com` とする。`live-setup` で準備Workerを作成後、利用者の依頼を受け、Access検証用Workerから本番候補Workerへドメインを切り替えた。利用者がmicroCMSのAPIキーを登録し、Access認証情報とサービスIDも登録して5つのシークレット名・種類を確認した。Accessアプリには単一メールを許可するポリシーがあり、未認証の画面・APIはHTTP 403、workers.devとプレビューは無効。利用者は本番アプリでタグ表示を確認済み。書き込み権限と他経路の網羅的検証は未実施。`bindings.secret()` の実値はWorkers Secretsに、環境ごとに登録する。テストと本番で同じキーを共有しない。`--prebuilt` は直前のビルド成果物を使うので、配備前に対象モードを必ず確認する。
+環境の設定は [cloudflare.config.ts](../apps/web/cloudflare.config.ts)。通常のビルドはテスト用、`live-setup` は非公開の本番準備用、`live` は本番向け `ai-publisher-live` / `publisher.snow-leaf.com` とする。`live-setup` で準備Workerを作成後、利用者の依頼を受け、Access検証用Workerから本番候補Workerへドメインを切り替えた。利用者がmicroCMSのAPIキーを登録し、Access認証情報とサービスIDも登録して5つのシークレット名・種類を確認した。Accessアプリには単一メールを許可するポリシーがあり、未認証の画面・APIはHTTP 403、workers.devとプレビューは無効。利用者は本番アプリでタグ表示と画像なし下書きの保存成功を確認済み。管理画面での確認、画像付き保存と他経路の網羅的検証は未実施。`bindings.secret()` の実値はWorkers Secretsに、環境ごとに登録する。テストと本番で同じキーを共有しない。`--prebuilt` は直前のビルド成果物を使うので、配備前に対象モードを必ず確認する。
 
 | 設定名 | 用途 | テスト用 | 本番で必要な値・状態 |
 | --- | --- | --- | --- |
 | `MICROCMS_SERVICE` | サービスID | `0n9fomo3j3`（Secrets） | `snowleaf` を別WorkerのSecretsに登録 |
-| `MICROCMS_API_KEY` | microCMS APIキー | テスト専用キー（Secrets） | 利用者が本番専用キーをWorkerのSecretsに登録。タグ取得以外は未検証 |
+| `MICROCMS_API_KEY` | microCMS APIキー | テスト専用キー（Secrets） | 利用者が本番専用キーをWorkerのSecretsに登録。タグ取得と下書き保存の成功応答を確認 |
 | `CMS_ENDPOINT` | 記事API | `test-articles` | `blogs` |
 | `CMS_TITLE_FIELD` | タイトルID | 省略時 `title` | `title` |
 | `CMS_CONTENT_FIELD` | 本文ID | `body` | `content` |
@@ -108,7 +108,7 @@ Access保護に `ACCESS_ISSUER`、`ACCESS_AUDIENCE`、`ACCESS_EMAIL` も必要�
 - [x] `tags` の表示名に使うフィールドIDは `name`（利用者確認）。
 - [x] `tags` の取得は利用者が本番画面で確認。
 - [ ] 選択可能なタグの数を確認する（現在は先頭100件）。
-- [x] 本番 `blogs` のコンテンツIDは英小文字・数字・記号を許可し、文字数制限なし（利用者確認）。アプリ生成ID（`p` と英小文字・数字32文字）に対応する。本番でのPUTは未検証。
+- [x] 本番 `blogs` のコンテンツIDは英小文字・数字・記号を許可し、文字数制限なし（利用者確認）。アプリ生成ID（`p` と英小文字・数字32文字）に対応し、画像なし下書き保存の成功応答を利用者が確認した。
 - [ ] 本番用APIキーの最小権限、利用プラン、メディアAPI・S3連携の可否を確認する。
 - [ ] 本番用Workers Secrets、フィールド対応、Accessの本人限定設定を別環境に用意する。
 - [ ] 実際のネットワーク切断、複数タブ、再読み込みを含む二重投稿防止・結果照合を実装し検証する。
