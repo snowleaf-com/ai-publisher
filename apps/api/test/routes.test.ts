@@ -28,6 +28,17 @@ describe('API routes',()=>{
     const fetcher=vi.fn();vi.stubGlobal('fetch',fetcher);
     expect((await request('PUT','x'.repeat(150001))).status).toBe(413);expect(fetcher).not.toHaveBeenCalled();
   });
+  it('looks up an article by its recorded ID without treating a missing or failed read as failure to save',async()=>{
+    const fetcher=vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({id:'p123456789012'}))).mockResolvedValueOnce(new Response('',{status:404}));
+    vi.stubGlobal('fetch',fetcher);
+    const found=await app.request('http://localhost/api/drafts/p123456789012',{headers},env);
+    expect(await found.json()).toEqual({status:'found'});
+    expect(fetcher.mock.calls[0][0]).toContain('/articles/p123456789012?fields=id');
+    const unknown=await app.request('http://localhost/api/drafts/p123456789012',{headers},env);
+    expect(await unknown.json()).toEqual({status:'unknown'});
+    expect((await app.request('http://localhost/api/drafts/not-valid!',{headers},env)).status).toBe(400);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
   it('requires an AI binding and validates notes before inference',async()=>{
     const runner=vi.fn();
     const missing=await app.request('http://localhost/api/generate',{method:'POST',headers,body:JSON.stringify({note:'test'})},env);

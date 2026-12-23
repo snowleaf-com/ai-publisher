@@ -54,7 +54,7 @@ microCMSの「APIキー」で、サービスごと・用途ごとに専用キー
 | 新規下書き作成 | 記事APIのコンテンツAPI `PUT` | 使用中。ID指定、`status=draft` を明示 |
 | タグ一覧取得 | タグAPIのコンテンツAPI `GET` | タグAPI設定時に使用。テスト環境では未使用 |
 | 画像登録 | マネジメントAPI「メディアのアップロード」 | 使用中 |
-| 下書きの取得 | 記事APIの `GET` と「下書きコンテンツの全取得」等 | 現在の画面は使用しない。結合試験や今後の結果照合に必要な場合に限り検討 |
+| 下書きの取得 | 記事APIの `GET` と「下書きコンテンツの全取得」等 | 結果不明時の記事IDの存在確認に使用。取得できない場合は結果不明のまま扱う |
 | 既存記事の編集 | 記事APIの `PATCH` | 未使用。必要になってから検討 |
 | アプリからの公開 | マネジメントAPI「コンテンツの公開状態変更」 | 未実装。公開機能の設計・検証後に検討 |
 | コンテンツ・画像の削除 | 各DELETE権限 | 未使用。付与不要 |
@@ -91,6 +91,14 @@ Access保護に `ACCESS_ISSUER`、`ACCESS_AUDIENCE`、`ACCESS_EMAIL` も必要�
 - CMSに設定する画像は同じmicroCMSサービスに登録されたものが必要。[画像の設定公式](https://document.microcms.io/content-api/put-content)
 - 現在のアダプタは `https://images.microcms-assets.io` の画像URLのみ受け付ける。microCMS側が対応するメディア用カスタムドメインは未対応。
 - API送信失敗時、画像がCMSに登録されていたか分からない場合がある。現状は自動的に再登録せず、CMSで確認する。孤立メディアの自動削除はしない。
+
+## 保存結果の確認と制約
+
+保存前にブラウザのIndexedDBへ記事IDと処理段階だけを記録し、同じブラウザ・オリジンのタブ間ではWeb LocksとIndexedDBで同時保存を抑止する。対応しないブラウザやストレージが使えない場合は保存を開始しない。記事の本文や画像は記録しないため、再読み込み後の編集内容は復元されない。ブラウザのデータ削除、別ブラウザ・別端末、手動での記録解除をまたぐ重複は防げない。
+
+結果不明時はIDで取得を試みる。取得できても記事の内容や公開状態の一致は確認せず、利用者がCMSで確認する。404・権限不足・通信障害・反映遅延は区別せず不明扱いとし、自動で再送しない。画像の登録中断は結果不明となるため、CMSのメディアで手動確認する。保存結果確認には対象APIのGETと下書きコンテンツの全取得権限が必要。実環境での通信断・複数タブ・画像部分成功の検証は未実施。
+
+参照: [microCMSのコンテンツ状態](https://document.microcms.io/manual/content-status)、[ID指定の新規作成](https://document.microcms.io/content-api/put-content)、[IndexedDBトランザクション](https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction)、[Web Locks](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API)。
 
 ## 本番接続前の確認
 

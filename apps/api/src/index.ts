@@ -42,6 +42,12 @@ app.post('/api/generate',async c => {
   }
 });
 app.get('/api/tags',async c => { const cfg=config(c.env); if(!cfg) return c.json({error:'投稿先の設定が必要です。'},503); try { return c.json({tags:await createMicroCms(cfg).tags(),required:c.env.CMS_TAGS_REQUIRED==='true'}); } catch {return c.json({error:'タグを取得できません。'},502);} });
+app.get('/api/drafts/:id',async c => {
+  const id = c.req.param('id');
+  if (!/^[a-z0-9]{12,40}$/.test(id)) return c.json({error:'記事IDを確認してください。'},400);
+  const cfg=config(c.env); if(!cfg) return c.json({error:'投稿先の設定が必要です。'},503);
+  return c.json({status:await createMicroCms(cfg).findDraft(id)});
+});
 app.post('/api/images',async c => {
   const cfg=config(c.env); if(!cfg) return c.json({error:'投稿先の設定が必要です。'},503);
   if (c.req.header('Content-Type') !== 'image/jpeg') return c.json({error:'JPEG画像を選択してください。'},400);

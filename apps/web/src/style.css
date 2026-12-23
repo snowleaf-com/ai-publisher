@@ -67,6 +67,9 @@ legend { font-weight: 700; font-size: 13px; }
 .actions > p:last-child { font-size: 11px; color: var(--muted); margin-top: 10px; }
 .error { color: var(--danger); font-size: 13px; margin: 8px 0; line-height: 1.6; }
 .notice { color: var(--accent); font-size: 13px; margin: 8px 0; overflow-wrap: anywhere; }
+.recovery { padding: 16px; margin-bottom: 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.recovery p { margin-top: 8px; color: var(--muted); }
+.recovery button { margin-right: 8px; }
 .preview { position: sticky; top: 20px; min-height: 470px; }
 .preview-topline { display: flex; justify-content: space-between; gap: 10px; padding-bottom: 21px; margin-bottom: 25px; border-bottom: 1px solid var(--border); color: var(--faint); font: 10px ui-monospace, SFMono-Regular, monospace; letter-spacing: .12em; }
 .preview-topline span:last-child { color: var(--muted); }

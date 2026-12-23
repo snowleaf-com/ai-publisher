@@ -5,6 +5,14 @@ export function createMicroCms(config: CmsConfig, fetcher: typeof fetch = fetch)
   const headers = { 'X-MICROCMS-API-KEY': config.apiKey };
   const origin = `https://${config.service}.microcms.io`;
   return {
+    async findDraft(id: string): Promise<'found' | 'unknown'> {
+      try {
+        const res = await fetcher(`${origin}/api/v1/${config.endpoint}/${id}?fields=id`, {headers:{...headers,'Cache-Control':'no-cache'}});
+        if (!res.ok) return 'unknown';
+        const value: unknown = await res.json();
+        return value && typeof value === 'object' && (value as {id?:unknown}).id === id ? 'found' : 'unknown';
+      } catch { return 'unknown'; }
+    },
     async tags(): Promise<Tag[]> {
       if (!config.tagsEndpoint) return [];
       const res = await fetcher(`${origin}/api/v1/${config.tagsEndpoint}?limit=100`, { headers });
