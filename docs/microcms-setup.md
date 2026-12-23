@@ -11,9 +11,9 @@
 | microCMSサービス | `0n9fomo3j3` | `snowleaf` |
 | 記事API | `test-articles` | `blogs` |
 | タグAPI | 現在は使用しない | `tags` |
-| アプリ | `publisher-test.snow-leaf.com`、本人のみ | `ai-publisher-live` は公開先のない準備状態。`publisher.snow-leaf.com` はAccess検証用の仮Worker |
+| アプリ | `publisher-test.snow-leaf.com`、本人のみ | `ai-publisher-live` を `publisher.snow-leaf.com` に配備済み。本人ログインとタグ取得は未検証 |
 | APIキー | テスト用サービス専用 | 利用者が本番用を作成しWorkerにシークレットとして登録。権限の実動作未検証 |
-| 現在の用途 | テスト画像・記事の下書き保存 | 既存サイトの運用。アプリからの接続・書き込みはまだしない |
+| 現在の用途 | テスト画像・記事の下書き保存 | 既存サイトの運用。アプリからのタグ取得を確認予定。書き込みはまだしない |
 
 テスト用Workerの投稿先は設定上 `test-articles`。同Workerでは本番キーを使わない。サービスごとにAPIキーを分け、取り違えを避ける。テスト用には検証で作った画像・下書き・公開済みテスト記事が残っている。
 
@@ -65,7 +65,7 @@ microCMSの「APIキー」で、サービスごと・用途ごとに専用キー
 
 ## Workers側の設定
 
-環境の設定は [cloudflare.config.ts](../apps/web/cloudflare.config.ts)。通常のビルドはテスト用、`live-setup` は非公開の本番準備用、`live` は本番向け `ai-publisher-live` / `publisher.snow-leaf.com` とする。`live-setup` で本番準備Workerを作成し、ドメインなし・workers.dev無効・プレビュー無効を確認した。利用者がmicroCMSのAPIキーを登録し、Access認証情報とサービスIDも登録して5つのシークレット名・種類を確認した。値と実動作は未検証。`publisher.snow-leaf.com` は既存のAccess検証用Workerに割り当てられているため、切り替え前にルートとAccess保護を確認する。`bindings.secret()` の実値はWorkers Secretsに、環境ごとに登録する。テストと本番で同じキーを共有しない。`--prebuilt` は直前のビルド成果物を使うので、配備前に対象モードを必ず確認する。
+環境の設定は [cloudflare.config.ts](../apps/web/cloudflare.config.ts)。通常のビルドはテスト用、`live-setup` は非公開の本番準備用、`live` は本番向け `ai-publisher-live` / `publisher.snow-leaf.com` とする。`live-setup` で準備Workerを作成後、利用者の依頼を受け、Access検証用Workerから本番候補Workerへドメインを切り替えた。利用者がmicroCMSのAPIキーを登録し、Access認証情報とサービスIDも登録して5つのシークレット名・種類を確認した。Accessアプリには単一メールを許可するポリシーがあり、未認証の画面・APIはHTTP 403、workers.devとプレビューは無効。本人のログイン、タグ取得、キーの権限、他経路の網羅的検証は未実施。`bindings.secret()` の実値はWorkers Secretsに、環境ごとに登録する。テストと本番で同じキーを共有しない。`--prebuilt` は直前のビルド成果物を使うので、配備前に対象モードを必ず確認する。
 
 | 設定名 | 用途 | テスト用 | 本番で必要な値・状態 |
 | --- | --- | --- | --- |
