@@ -1,10 +1,11 @@
 import { bindings, defineConfig, defineWorker } from 'cf/config';
 
-// 本番とは分離したテスト用サービス専用の設定。
-export default defineConfig({
-  worker: defineWorker({
-    name: 'ai-publisher-test',
-    domains: ['publisher-test.snow-leaf.com'],
+// 通常のビルド・配備はテスト用。明示的な live モードだけ本番設定を使う。
+export default defineConfig(({mode}) => {
+  const live = mode === 'live';
+  return {worker: defineWorker({
+    name: live ? 'ai-publisher-live' : 'ai-publisher-test',
+    domains: [live ? 'publisher.snow-leaf.com' : 'publisher-test.snow-leaf.com'],
     compatibilityDate: '2026-12-19',
     entrypoint: '../api/src/index.ts',
     workersDev: false,
@@ -17,9 +18,10 @@ export default defineConfig({
       MICROCMS_API_KEY: bindings.secret(),
       MICROCMS_SERVICE: bindings.secret(),
       AI: bindings.ai(),
-      CMS_ENDPOINT: bindings.text('test-articles'),
-      CMS_CONTENT_FIELD: bindings.text('body'),
-      CMS_TAGS_REQUIRED: bindings.text('false'),
+      CMS_ENDPOINT: bindings.text(live ? 'blogs' : 'test-articles'),
+      CMS_CONTENT_FIELD: bindings.text(live ? 'content' : 'body'),
+      CMS_TAGS_REQUIRED: bindings.text(live ? 'true' : 'false'),
+      ...(live ? {CMS_TAGS_ENDPOINT: bindings.text('tags')} : {}),
     },
-  }),
+  })};
 });

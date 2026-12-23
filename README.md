@@ -43,7 +43,7 @@ pnpm build
 pnpm dev
 ```
 
-`apps/web/cloudflare.config.ts` は開発段階のテスト専用設定で、Access保護済みの `publisher-test.snow-leaf.com` を使用する。workers.devとプレビューURLは無効。Access認証はローカルでも省略しないため、単に `pnpm dev` しただけではAPIは401を返す。
+`apps/web/cloudflare.config.ts` は通常テスト用の `publisher-test.snow-leaf.com` を使用し、明示的な `live` モードでは本番用設定を生成する。本番向けWorkerは未配備で、候補ドメイン `publisher.snow-leaf.com` はAccess検証用Workerが使用中。`--prebuilt` は直前のビルド成果物を配備するため、配備先のモードを確認する。workers.devとプレビューURLは無効。Access認証はローカルでも省略しないため、単に `pnpm dev` しただけではAPIは401を返す。
 
 Workerでは `ACCESS_ISSUER`、`ACCESS_AUDIENCE`、`ACCESS_EMAIL`、`MICROCMS_SERVICE`、`MICROCMS_API_KEY` が必要。AI記事案生成はWorkers AIバインディングを使い、外部AIのAPIキーは不要。秘密値はGitやクライアントに置かず、実環境ではWorkers Secretsで登録する。初期のフィールド設定はテスト用 `test-articles` / `title` / `body` / `eyecatch` でタグは不要。本番では `blogs` / `title` / `content` / `eyecatch` / `tags` に変更し、タグAPIの取得と必須設定を有効化する。タグの表示フィールドは `name` と利用者が確認済みで、取得権限は要確認。
 

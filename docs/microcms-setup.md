@@ -12,7 +12,7 @@
 | 記事API | `test-articles` | `blogs` |
 | タグAPI | 現在は使用しない | `tags` |
 | アプリ | `publisher-test.snow-leaf.com`、本人のみ | 未配備。`publisher.snow-leaf.com` は現在Access検証用の仮Worker |
-| APIキー | テスト用サービス専用 | 本番サービス用を別途用意。未登録・未検証 |
+| APIキー | テスト用サービス専用 | 利用者が本番用を作成済み。Workerには未登録・権限の実動作未検証 |
 | 現在の用途 | テスト画像・記事の下書き保存 | 既存サイトの運用。アプリからの接続・書き込みはまだしない |
 
 テスト用Workerの投稿先は設定上 `test-articles`。同Workerでは本番キーを使わない。サービスごとにAPIキーを分け、取り違えを避ける。テスト用には検証で作った画像・下書き・公開済みテスト記事が残っている。
@@ -65,12 +65,12 @@ microCMSの「APIキー」で、サービスごと・用途ごとに専用キー
 
 ## Workers側の設定
 
-現在のテスト環境の設定は [cloudflare.config.ts](../apps/web/cloudflare.config.ts)。`bindings.secret()` の実値はWorkers Secretsに、環境ごとに登録する。テストと本番で同じキーを共有しない。下表の「既定値」は現在のコード上の値であり、本番側の自動設定ではない。
+環境の設定は [cloudflare.config.ts](../apps/web/cloudflare.config.ts)。通常のビルドはテスト用、明示的な `live` モードは本番向け `ai-publisher-live` / `publisher.snow-leaf.com` とする。本番設定はビルドのみ確認し、Worker・シークレットは未作成。`publisher.snow-leaf.com` は既存のAccess検証用Workerに割り当てられているため、切り替え前にルートとAccess保護を確認する。`bindings.secret()` の実値はWorkers Secretsに、環境ごとに登録する。テストと本番で同じキーを共有しない。`--prebuilt` は直前のビルド成果物を使うので、配備前に対象モードを必ず確認する。
 
 | 設定名 | 用途 | テスト用 | 本番で必要な値・状態 |
 | --- | --- | --- | --- |
 | `MICROCMS_SERVICE` | サービスID | `0n9fomo3j3`（Secrets） | `snowleaf` を別環境に設定 |
-| `MICROCMS_API_KEY` | microCMS APIキー | テスト専用キー（Secrets） | 本番専用キー（Secrets）、未用意 |
+| `MICROCMS_API_KEY` | microCMS APIキー | テスト専用キー（Secrets） | 利用者が本番専用キーを作成済み。Workerへ未登録 |
 | `CMS_ENDPOINT` | 記事API | `test-articles` | `blogs` |
 | `CMS_TITLE_FIELD` | タイトルID | 省略時 `title` | `title` |
 | `CMS_CONTENT_FIELD` | 本文ID | `body` | `content` |
