@@ -1,53 +1,112 @@
 # AI Publisher
 
-スマートフォンから写真とメモを使って記事を作成し、AIで編集してCMSに投稿する個人用ツール。
+スマートフォンから写真とメモを使って記事を作成し、AIで編集して microCMS に下書き保存する Web アプリケーションです。
 
-## 初期方針
-- まず自分用のPWAとして実用化する。
-- microCMSを最初の投稿先とする。
-- React + Vite + TypeScript、Tailwind CSS + shadcn/ui、Hono + Cloudflare Workers、Cloudflare Workers AI。
-- Cloudflare Accessで本人のみアクセスを許可し、APIキーはWorkers Secretsで管理する。
-- 将来のCapacitorによるアプリ化、他CMS対応、一般公開を妨げないよう外部依存を分離する。
+microCMS の管理画面で直接記事を書く手間を減らし、外出先でも写真の選択から記事の編集、投稿準備までをスマートフォンで完結させることを目指しています。
 
-## ドキュメント
-- [要件定義](docs/requirements.md)
-- [アーキテクチャ](docs/architecture.md)
-- [ロードマップ](docs/roadmap.md)
-- [調査結果・実装計画・技術検証TODO](docs/implementation-plan.md)
-- [Phase 0 技術検証の記録](docs/phase0-verification.md)
-- [microCMS設定・必要な権限](docs/microcms-setup.md)
-- [開発ルール](AGENTS.md)
+## 主な機能
 
-Workers AIによる記事案生成を含むアプリをテスト環境へ配備し、利用者が記事案生成からテスト用microCMSの下書き保存・確認まで実施した。本番用WorkerをAccess保護された候補ドメインへ配備し、利用者がタグ付き下書きの保存とCMS管理画面での内容・状態、および画像付きアイキャッチを確認した。使用量とWorkersプランは未確認。
+- **AIによる記事案生成** — メモや箇条書きからタイトル・本文・概要を生成し、確認して編集画面に反映
+- **写真管理** — 複数写真の選択、並べ替え、削除、JPEGへの変換・圧縮
+- **記事編集・プレビュー** — タイトル、本文、タグ、写真を投稿前に確認
+- **microCMS連携** — アイキャッチ画像・本文画像の登録、記事の下書き保存、設定に応じたタグ取得
+- **編集中データの自動保存** — IndexedDB に文章や写真を保存し、同じブラウザで再読み込み後に復元
+- **保存結果の確認** — 保存結果が不明な場合の記事IDによる存在確認と、同一ブラウザ内での同時保存の抑止
+- **ライト／ダークモード** — スマートフォン・PCから利用可能
 
-## 引き継ぎ・次の作業
+## 利用の流れ
 
-- 下書き保存前に記事IDと処理段階をブラウザのIndexedDBに記録し、Web Locksと組み合わせて同一ブラウザ内の同時保存を抑止する。結果不明時はIDによる存在確認ができ、自動再送はしない。テスト環境で成功応答を遅延させ、再読み込み後にIDを確認できたと利用者から報告を受けた。記事の内容・公開状態や画像の登録状況は利用者がCMSで確認する。実際のネットワーク切断と複数タブの検証は未完了。
-- 本番ではタグ付き下書きとアイキャッチ画像を利用者が確認済み。画像の位置情報の扱いや本文中の画像表示などは引き続き確認する。本番はまず下書き保存までを対象とする。[確認事項](docs/microcms-setup.md#本番接続前の確認)を参照。
-- テスト環境は `publisher-test.snow-leaf.com`、投稿先はテスト用microCMSサービス `0n9fomo3j3` の `test-articles`。本番サイトの `snowleaf` / `blogs` にテストを書き込まない。画像は最初の1枚がアイキャッチ、全画像が本文末尾に入る。現在のプレビューとの表示差は未修正。
-- AIプロバイダーはサーバー側の関数契約で分離済み。現行はWorkers AIで、利用者のメモのみを送信する。WorkersのFree / Paid契約と使用量は未確認。デザインは一旦保留。
-- 編集中のタイトル、本文、メモ、タグ、選択写真を同じブラウザのIndexedDBへ途中保存し、再読み込み時に復元する。自動保存済みの表示を確認する。端末の空き容量不足などで写真を保存できない場合は文章のみ保存を試み、画面に警告する。ブラウザデータの消去や別端末への同期には対応せず、保存領域はブラウザの判断で消えることもある。AI生成案は編集欄に反映した内容のみ保存する。利用者はiPhoneのテスト環境で再読み込み後に文章と写真が残ることを確認し、本番へ反映済み。本番での復元動作は未確認。
-- 作業開始時は [AGENTS.md](AGENTS.md) とREADME・`docs/` を読み、秘密情報や実際の記事・写真をGitやログに残さない。詳細な検証結果と未検証事項は [Phase 0 技術検証の記録](docs/phase0-verification.md) を参照。
+1. 写真を選び、記事にしたい内容をメモする。
+2. AIで記事案を生成する（手動編集のみでも利用可能）。
+3. タイトルや本文を編集し、写真・タグを確認する。
+4. microCMSに下書き保存する。
+5. microCMSの管理画面で最終確認し、公開する。
 
-## 開発中の手動下書き版
+AI生成に送信するのは入力したメモのみで、写真は送信しません。アプリから記事を自動公開することはありません。
 
-Reactの編集画面とWorkers APIを実装中。写真の選択・変換・並び替え、記事の編集・プレビュー、microCMSの下書き保存を対象とする。本番用Workerは配備済みで、利用者はタグの読み取りと下書き保存、アイキャッチ画像を確認した。
+## 技術スタック
 
-画面右上からライト／ダークモードを切り替えられる。初回はダークモードを表示し、選択したモードはブラウザに保存する。
+| 領域 | 技術 |
+| --- | --- |
+| フロントエンド | React / Vite / TypeScript |
+| バックエンド | Hono / Cloudflare Workers |
+| AI | Cloudflare Workers AI |
+| CMS | microCMS |
+| 認証 | Cloudflare Access |
+| ブラウザ内保存 | IndexedDB / Web Locks（同時保存の制御） |
+| パッケージ管理 | pnpm workspace |
+| テスト | Vitest |
+
+Web UI と API は Cloudflare Workers から同一オリジンで配信します。Access で利用者を制限し、microCMS のAPIキーはサーバー側の Workers Secrets で管理します。AI・CMSの接続処理は分離し、将来的なプロバイダー追加を考慮しています。
+
+## ディレクトリ構成
+
+```text
+apps/
+  web/       # Reactによる記事編集画面
+  api/       # Hono API・認証・AI／CMS連携
+packages/
+  core/      # 共通型・処理
+docs/        # 要件・設計・検証・開発状況
+```
+
+## ローカル開発
+
+Node.js 24 系および pnpm が必要です（`package.json` の `packageManager` を参照）。
 
 ```sh
+git clone https://github.com/snowleaf-com/ai-publisher.git
+cd ai-publisher
 pnpm install --frozen-lockfile
+pnpm dev
+```
+
+### 品質チェック
+
+```sh
 pnpm typecheck
 pnpm lint
 pnpm test
 pnpm build
-pnpm dev
 ```
 
-`apps/web/cloudflare.config.ts` は通常テスト用の `publisher-test.snow-leaf.com` を使用し、`live-setup` は非公開の本番準備用、`live` は本番向け設定を生成する。本番用Worker `ai-publisher-live` を `publisher.snow-leaf.com` に配備し、必要な5つのシークレット名と種類を確認済み。利用者は本番タグの取得を確認した。他の権限は未検証。候補ドメインのAccessは単一メール許可ポリシーを確認し、未認証の画面とAPIはいずれも403だった。別経路の網羅的検証は未実施。`--prebuilt` は直前のビルド成果物を配備するため、配備先のモードを確認する。workers.devとプレビューURLは無効。Access認証はローカルでも省略しないため、単に `pnpm dev` しただけではAPIは401を返す。
+### 接続設定
 
-Workerでは `ACCESS_ISSUER`、`ACCESS_AUDIENCE`、`ACCESS_EMAIL`、`MICROCMS_SERVICE`、`MICROCMS_API_KEY` が必要。AI記事案生成はWorkers AIバインディングを使い、外部AIのAPIキーは不要。秘密値はGitやクライアントに置かず、実環境ではWorkers Secretsで登録する。初期のフィールド設定はテスト用 `test-articles` / `title` / `body` / `eyecatch` でタグは不要。本番は `blogs` / `title` / `content` / `eyecatch` / `tags` に設定済み。タグの表示フィールドは `name` で、利用者が画面で取得を確認した。
+AI生成や microCMS への保存には Cloudflare Workers、Workers AI、Cloudflare Access、microCMS の設定が必要です。ローカル開発でもAPIの認証は省略しません。そのため、開発サーバーを起動しただけでは認証が必要なAPIは利用できません。
 
-AI生成は利用者が入力したメモのみをCloudflare Workers AIへ送り、写真は送信しない。構造化されたタイトル・本文・概要を検証し、確認後にタイトルと本文を手動で反映する。概要は参考表示でありCMSには保存しない。試験モデルは `@cf/google/gemma-4-26b-a4b-it`。Workers Freeでは日次無料枠の超過時は停止し、Workers Paidでは超過分が課金される。利用中のWorkersプランと使用量は未確認。
+| 設定名 | 用途 |
+| --- | --- |
+| `ACCESS_ISSUER` | Access JWT の発行者 |
+| `ACCESS_AUDIENCE` | Access アプリケーションの Audience |
+| `ACCESS_EMAIL` | 利用を許可するメールアドレス |
+| `MICROCMS_SERVICE` | microCMS のサービスID |
+| `MICROCMS_API_KEY` | microCMS のAPIキー |
+| `AI` | Workers AI バインディング |
 
-テスト用CMSへの結合試験は成功し、利用者からAI生成案の下書き保存とCMS管理画面での確認ができたとの報告を受けた。保存復旧機能は自動テストと再読み込み時の一部実環境確認を実施済みで、実ネットワーク切断などの検証は未完了。画像の部分成功はCMSで手動確認し、孤立画像の自動削除や再開は行わない。ブラウザの記録が消えた場合や別の端末・ブラウザ間は連携せず、完全な二重投稿防止を保証しない。GPSを含むメタデータ除去の網羅的な検証も未完了。公開・完成したPWA対応も今後の作業。
+自分の環境で利用する場合は、[Cloudflare設定](apps/web/cloudflare.config.ts) のドメイン・Worker名・CMSのスキーマ設定を変更し、[microCMS設定・必要な権限](docs/microcms-setup.md) を参照して接続設定を行ってください。既存の設定のままデプロイしないでください。秘密値はGitにコミットせず、環境ごとの Workers Secrets に登録します。
+
+## 開発状況
+
+現在は個人利用を前提とした開発中のアプリです。AI記事案生成からmicroCMSへの下書き保存までの動作を確認しています。一般ユーザー向けのサービスとして公開するための機能はまだありません。
+
+今後は以下を検討しています。
+
+- PWA対応の仕上げ、スマートフォンでの操作性改善
+- アイキャッチへの文字入れ、画像生成
+- 写真形式・メタデータの取り扱いと保存失敗時の復旧の改善
+- 他のCMS・AIプロバイダーへの対応
+
+編集途中の端末内保存はバックアップや端末間同期ではありません。また、完全な二重投稿防止や画像メタデータの除去は保証していません。詳細は開発資料をご覧ください。
+
+## ドキュメント
+
+| 資料 | 内容 |
+| --- | --- |
+| [要件定義](docs/requirements.md) | 目的・MVPの範囲 |
+| [アーキテクチャ](docs/architecture.md) | 技術設計・セキュリティ方針 |
+| [ロードマップ](docs/roadmap.md) | 今後の開発計画 |
+| [実装計画](docs/implementation-plan.md) | 技術調査・実装計画 |
+| [技術検証](docs/phase0-verification.md) | 検証結果と未検証事項 |
+| [microCMS設定](docs/microcms-setup.md) | スキーマ・接続設定・必要な権限 |
+| [開発状況・引き継ぎ](docs/development-status.md) | 実装の現状・運用上の注意事項 |
+| [開発ルール](AGENTS.md) | 開発時の方針 |
