@@ -83,7 +83,7 @@ AI生成や microCMS への保存には Cloudflare Workers、Workers AI、Cloudf
 | `MICROCMS_API_KEY` | microCMS のAPIキー |
 | `AI` | Workers AI バインディング |
 
-自分の環境で利用する場合は、[Cloudflare設定](apps/web/cloudflare.config.ts) のドメイン・Worker名・CMSのスキーマ設定を変更し、[microCMS設定・必要な権限](docs/microcms-setup.md) を参照して接続設定を行ってください。既存の設定のままデプロイしないでください。秘密値はGitにコミットせず、環境ごとの Workers Secrets に登録します。
+自分の環境で利用する場合は、[配備ガイド](docs/deployment.md) に従って `.env.example` をコピーし、Worker名・ドメイン・CMSのスキーマを環境変数で指定してください。未設定時はカスタムドメインを持たないローカル向け設定になります。秘密値はGitにコミットせず、環境ごとの Workers Secrets に登録します。
 
 ## 開発状況
 
@@ -107,6 +107,7 @@ AI生成や microCMS への保存には Cloudflare Workers、Workers AI、Cloudf
 | [ロードマップ](docs/roadmap.md) | 今後の開発計画 |
 | [実装計画](docs/implementation-plan.md) | 技術調査・実装計画 |
 | [技術検証](docs/phase0-verification.md) | 検証結果と未検証事項 |
+| [配備ガイド](docs/deployment.md) | 環境変数・デプロイ手順 |
 | [microCMS設定](docs/microcms-setup.md) | スキーマ・接続設定・必要な権限 |
 | [開発状況・引き継ぎ](docs/development-status.md) | 実装の現状・運用上の注意事項 |
 | [開発ルール](AGENTS.md) | 開発時の方針 |
